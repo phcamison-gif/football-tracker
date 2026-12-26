@@ -1,0 +1,5 @@
+id,nombre,apodo,nacionalidad,posicion,dorsal,equipo_id,fecha_nac
+jug_001,Kylian Mbappé,Mbappé,Francia,DEL,9,eq_001,1998-12-20
+jug_002,Jude Bellingham,Bellingham,Inglaterra,MED,5,eq_001,2003-06-29
+jug_003,Isco Alarcón,Isco,España,MED,22,eq_002,1992-04-21
+jug_004,Lamine Yamal,Lamine Yamal,España,DEL,19,eq_003,2007-07-13
