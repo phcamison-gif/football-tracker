@@ -355,7 +355,8 @@ button {
   text-align: right;
 }
 .team-crest {
-  width: 24px; height: 24px;
+  width: 36px; height: 36px;
+  flex-shrink: 0;
   object-fit: contain;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.08);
@@ -740,3 +741,5 @@ button.cal-day.selected { background: var(--accent); color: #fff; }
 .toast-action { background: none; border: 0; color: var(--accent); font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .tab-view { opacity: 1; transform: none; } }
 .toast-container { left: 12px; right: 12px; transform: none; align-items: center; top: auto; bottom: calc(150px + var(--safe-bottom)); }
+.ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex-shrink: 0; }
+.icon-btn .ico { width: 18px; height: 18px; }

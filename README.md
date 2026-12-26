@@ -31,5 +31,5 @@ La clave queda en tu navegador: no publiques la app con la clave escrita en el c
 `data/*.csv` son los datos iniciales; después todo vive en el navegador (`localStorage`).
 
 ## Pruebas
-    node --test tests/
+    node --test tests/*.test.js
 Al añadir archivos a la app, inclúyelos en `sw.js` y sube el número de `CACHE`.

@@ -1,9 +1,9 @@
 /* Red primero, caché como respaldo. Sube la versión al añadir archivos. */
-const CACHE = 'futbollog-v2';
+const CACHE = 'futbollog-v3';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.json',
   './vendor/chart.umd.js', './vendor/leaflet.js', './vendor/leaflet.css',
-  ...['core','sync','home','matches','calendar','stats','profiles','api','database','settings','app'].map(n => `./js/${n}.js`),
+  ...['core','icons','sync','home','matches','calendar','stats','profiles','api','database','settings','app'].map(n => `./js/${n}.js`),
   ...['equipos','jugadores','competiciones','estadios','partidos'].map(n => `./data/${n}.csv`),
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png'
 ];
