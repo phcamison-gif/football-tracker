@@ -2,23 +2,18 @@
 <html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#007aff" id="metaThemeColor" />
   <title>FutbolLog 2027</title>
 
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/53/53283.png" type="image/png" />
-
-  <!-- Tipografías (40 fuentes configurables desde Ajustes) -->
+  <link rel="icon" href="./icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=Barlow:wght@400;600;700&family=Bebas+Neue&family=Bitter:wght@400;600;700&family=Cabin:wght@400;600;700&family=Cairo:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Dosis:wght@400;600;700&family=Exo+2:wght@400;600;700&family=Figtree:wght@400;600;700&family=Fira+Sans:wght@400;600;700&family=Hind:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Inter:wght@400;500;600;700&family=Josefin+Sans:wght@400;600;700&family=Kanit:wght@400;600;700&family=Karla:wght@400;600;700&family=Lato:wght@400;700&family=Libre+Franklin:wght@400;600;700&family=Lora:wght@400;600;700&family=Manrope:wght@400;600;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;600;700&family=Mulish:wght@400;600;700&family=Nunito:wght@400;600;700&family=Open+Sans:wght@400;600;700&family=Oswald:wght@400;600;700&family=Outfit:wght@400;600;700&family=Playfair+Display:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Poppins:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Rajdhani:wght@400;600;700&family=Raleway:wght@400;600;700&family=Roboto:wght@400;500;700&family=Rubik:wght@400;600;700&family=Sora:wght@400;600;700&family=Space+Grotesk:wght@400;600;700&family=Urbanist:wght@400;600;700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
-
-  <!-- Chart.js para gráficos interactivos -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
-
+  <link rel="stylesheet" href="./vendor/leaflet.css" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -38,13 +33,10 @@
         <span class="badge-season" id="activeSeasonBadge">2026/27</span>
       </div>
       <div class="header-right">
-        <select id="seasonFilterGlobal" class="glass-select compact" title="Filtrar temporada">
-          <option value="ALL">Todas</option>
-          <option value="2026/27" selected>2026/27</option>
-          <option value="2027/28">2027/28</option>
-        </select>
+        <select id="seasonFilterGlobal" class="glass-select compact" title="Filtrar temporada" aria-label="Filtrar temporada"></select>
         <button id="btnSyncNow" class="icon-btn" title="Sincronizar con Google Sheets" aria-label="Sincronizar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          <span id="pendingBadge" class="pending-badge" hidden></span>
         </button>
       </div>
     </header>
@@ -98,7 +90,7 @@
   </div>
 
   <!-- MODAL: Añadir / Editar Partido -->
-  <div id="matchModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div id="matchModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="matchModalTitle">
     <div class="modal-sheet glass">
       <div class="modal-header">
         <h2 id="matchModalTitle">Nuevo Partido</h2>
@@ -109,7 +101,7 @@
   </div>
 
   <!-- MODAL: Añadir / Editar Registro de Base de Datos (Equipos, Jugadores, Competiciones, Estadios) -->
-  <div id="dbModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div id="dbModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dbModalTitle">
     <div class="modal-sheet glass">
       <div class="modal-header">
         <h2 id="dbModalTitle">Editar Registro</h2>
@@ -120,7 +112,7 @@
   </div>
 
   <!-- MODAL: Detalle de Partido -->
-  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
     <div class="modal-sheet glass">
       <div class="modal-header">
         <h2 id="detailModalTitle">Detalle del Partido</h2>
@@ -130,15 +122,31 @@
     </div>
   </div>
 
+  <!-- MODAL: Fichas, mapa e importación -->
+  <div id="profileModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-sheet glass">
+      <div class="modal-header">
+        <h2 id="profileModalTitle">Ficha</h2>
+        <button class="icon-btn" data-close-modal="profileModal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body" id="profileModalBody"></div>
+    </div>
+  </div>
+
   <!-- Notificaciones Toast -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <!-- Módulos JS (Paso 3) -->
+  <!-- Librerías locales y módulos -->
+  <script src="./vendor/chart.umd.js"></script>
+  <script src="./vendor/leaflet.js"></script>
+  <script src="./js/core.js"></script>
   <script src="./js/sync.js"></script>
   <script src="./js/home.js"></script>
   <script src="./js/matches.js"></script>
   <script src="./js/calendar.js"></script>
   <script src="./js/stats.js"></script>
+  <script src="./js/profiles.js"></script>
+  <script src="./js/api.js"></script>
   <script src="./js/database.js"></script>
   <script src="./js/settings.js"></script>
   <script src="./js/app.js"></script>
