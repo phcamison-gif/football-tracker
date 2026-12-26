@@ -1,0 +1,4 @@
+id,nombre,ciudad,pais,capacidad,visitado
+est_001,Santiago Bernabéu,Madrid,España,78297,si
+est_002,Benito Villamarín,Sevilla,España,60721,no
+est_003,Estadi Olímpic Lluís Companys,Barcelona,España,55926,no
