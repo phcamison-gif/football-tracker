@@ -1,2 +1,2 @@
-id,temporada,fecha,hora,competicion_id,ronda,estadio_id,local_id,visitante_id,goles_local,goles_visitante,modo_vision,porcentaje_visto,nota,comentarios,goleadores,arbitro
-par_001,2026/27,2027-01-10,21:00,comp_001,J19,est_001,eq_001,eq_002,3,1,estadio,100,8.5,Ambiente increíble en el Bernabéu,Mbappé (12')|Bellingham (45')|Isco (60')|Mbappé (82'),
+id,temporada,fecha,hora,competicion_id,ronda,estadio_id,local_id,visitante_id,goles_local,goles_visitante,modo_vision,porcentaje_visto,nota,comentarios,goleadores,arbitro,updated_at
+par_001,2026/27,2027-01-10,21:00,comp_001,J19,est_001,eq_001,eq_002,3,1,estadio,100,8.5,Ambiente increíble en el Bernabéu,Mbappé (12')|Bellingham (45')|Isco (60')|Mbappé (82'),,

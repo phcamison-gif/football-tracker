@@ -1,4 +1,4 @@
-id,nombre,ciudad,pais,capacidad,visitado
-est_001,Santiago Bernabéu,Madrid,España,78297,si
-est_002,Benito Villamarín,Sevilla,España,60721,no
-est_003,Estadi Olímpic Lluís Companys,Barcelona,España,55926,no
+id,nombre,ciudad,pais,capacidad,visitado,lat,lon,updated_at
+est_001,Santiago Bernabéu,Madrid,España,78297,si,40.4531,-3.6883,
+est_002,Benito Villamarín,Sevilla,España,60721,no,37.3564,-5.9817,
+est_003,Estadi Olímpic Lluís Companys,Barcelona,España,55926,no,41.3647,2.1556,

@@ -1,5 +1,5 @@
-id,nombre,abreviatura,pais,ciudad,tipo,color_primario,color_secundario,escudo_url,competiciones
-eq_001,Real Madrid,RMA,España,Madrid,Club,#FFFFFF,#FEBE10,https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg,LaLiga|Champions League|Copa del Rey
-eq_002,Real Betis,BET,España,Sevilla,Club,#00954C,#FFFFFF,https://upload.wikimedia.org/wikipedia/en/1/13/Real_betis_logo.svg,LaLiga|Europa League|Copa del Rey
-eq_003,FC Barcelona,FCB,España,Barcelona,Club,#004D98,#A50044,https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg,LaLiga|Champions League|Copa del Rey
-eq_004,España,ESP,España,Madrid,Seleccion,#AA151B,#F1BF00,https://upload.wikimedia.org/wikipedia/en/3/31/Spain_National_Football_Team_badge.svg,Nations League|Clasificación Mundial
+id,nombre,abreviatura,pais,ciudad,tipo,color_primario,color_secundario,escudo_url,competiciones,estadio_id,updated_at
+eq_001,Real Madrid,RMA,España,Madrid,Club,#FFFFFF,#FEBE10,https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg,LaLiga|Champions League|Copa del Rey,est_001,
+eq_002,Real Betis,BET,España,Sevilla,Club,#00954C,#FFFFFF,https://upload.wikimedia.org/wikipedia/en/1/13/Real_betis_logo.svg,LaLiga|Europa League|Copa del Rey,est_002,
+eq_003,FC Barcelona,FCB,España,Barcelona,Club,#004D98,#A50044,https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg,LaLiga|Champions League|Copa del Rey,est_003,
+eq_004,España,ESP,España,Madrid,Seleccion,#AA151B,#F1BF00,https://upload.wikimedia.org/wikipedia/en/3/31/Spain_National_Football_Team_badge.svg,Nations League|Clasificación Mundial,,

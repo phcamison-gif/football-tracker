@@ -1,6 +1,6 @@
-id,nombre,region,tipo,logo_url
-comp_001,LaLiga,España,Liga,
-comp_002,Champions League,Europa,Torneo,
-comp_003,Europa League,Europa,Torneo,
-comp_004,Copa del Rey,España,Copa,
-comp_005,Nations League,Europa,Torneo,
+id,nombre,region,tipo,logo_url,updated_at
+comp_001,LaLiga,España,Liga,,
+comp_002,Champions League,Europa,Torneo,,
+comp_003,Europa League,Europa,Torneo,,
+comp_004,Copa del Rey,España,Copa,,
+comp_005,Nations League,Europa,Torneo,,
