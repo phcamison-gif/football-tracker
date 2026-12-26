@@ -17,7 +17,7 @@ const Sync = {
     try { localStorage.setItem(key, JSON.stringify(value)); return true; }
     catch (e) {
       console.error(e);
-      App.toast('⚠️ No se pudo guardar en el navegador. Exporta una copia.');
+      App.toast('No se pudo guardar en el navegador. Exporta una copia.');
       return false;
     }
   },

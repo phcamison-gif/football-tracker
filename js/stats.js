@@ -24,7 +24,7 @@ const Stats = {
     const table = (title, groups, label) => `
       <div class="card"><div class="card-title spaced">${title}</div>
         ${groups.slice(0, 8).map(g => `<div class="db-row"><div class="db-row-title">${esc(label(g.key))}</div>
-          <span class="badge-season">${g.count} PJ • ★ ${g.avg === null ? '—' : g.avg.toFixed(1)}</span></div>`).join('')}
+          <span class="badge-season">${g.count} PJ • ${Icons.get('estrella')} ${g.avg === null ? '—' : g.avg.toFixed(1)}</span></div>`).join('')}
       </div>`;
 
     container.innerHTML = `
@@ -39,7 +39,7 @@ const Stats = {
         : '<div class="card"><div class="empty-state">Elige tu equipo en Ajustes para ver su balance.</div></div>'}
       <div class="card"><div class="card-title spaced">Partidos por mes</div><div class="chart-box"><canvas id="chartByMonth" role="img" aria-label="Partidos por mes"></canvas></div></div>
       <div class="card"><div class="card-title spaced">Por competición</div><div class="chart-box"><canvas id="chartByComp" role="img" aria-label="Partidos por competición"></canvas></div></div>
-      <div class="card"><div class="card-title spaced">⚽ Top goleadores vistos</div>
+      <div class="card"><div class="card-title spaced">${Icons.get('balon')} Top goleadores vistos</div>
         ${scorers.length ? scorers.map((s, i) => `
           <div class="db-row" ${s.playerId ? `role="button" tabindex="0" data-sheet="jugadores" data-id="${esc(s.playerId)}"` : ''}>
             <div class="db-row-title">${i + 1}. ${esc(s.name)}</div>
@@ -49,8 +49,8 @@ const Stats = {
       ${table('Nota media por competición', Core.groupAverage(matches, m => m.competicion_id), id => App.getById('competiciones', id)?.nombre || 'Otra')}
       ${table('Nota media por equipo', Core.groupAverage(matches, m => [m.local_id, m.visitante_id]), id => App.getById('equipos', id)?.nombre || 'Otro')}
       ${table('Nota media por modo', Core.groupAverage(matches, m => m.modo_vision || 'tv'), k => Core.MODES[k] || k)}
-      <div class="card"><div class="card-title spaced">⭐ Mejores partidos</div>${best.map(m => App.renderMatchCard(m)).join('')}</div>
-      <button class="btn btn-primary btn-block" id="btnShare">📸 Crear resumen como imagen</button>`;
+      <div class="card"><div class="card-title spaced">${Icons.get('estrella')} Mejores partidos</div>${best.map(m => App.renderMatchCard(m)).join('')}</div>
+      <button class="btn btn-primary btn-block" id="btnShare">${Icons.get('camara')} Crear resumen como imagen</button>`;
 
     document.getElementById('btnShare').addEventListener('click', () => this.shareImage(matches));
     this.buildCharts(matches);

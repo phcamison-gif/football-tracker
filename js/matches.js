@@ -58,7 +58,7 @@ const Matches = {
         ${picker('local_id', 'Local', 'equipos', 'required')}
         ${picker('visitante_id', 'Visitante', 'equipos', 'required')}
         ${picker('estadio_id', 'Estadio', 'estadios')}
-        <label class="check"><input type="checkbox" name="pending" ${pending ? 'checked' : ''}> ⏳ Partido pendiente (sin jugar o sin ver)</label>
+        <label class="check"><input type="checkbox" name="pending" ${pending ? 'checked' : ''}> ${Icons.get('pendiente')} Partido pendiente (sin jugar o sin ver)</label>
         <div id="playedFields">
           <div class="form-row">
             ${input('goles_local', 'Goles local', 'number', 'min="0" step="1"')}
@@ -174,7 +174,7 @@ const Matches = {
         <input class="glass-input" placeholder="Min" aria-label="Minuto" value="${esc(s.min)}" data-field="min">
         <select class="glass-select" aria-label="Equipo" data-field="side">${App.options([['', 'Equipo'], ['L', 'Local'], ['V', 'Visit.']], s.side)}</select>
         <select class="glass-select" aria-label="Tipo de gol" data-field="type">${App.options([['', 'Gol'], ['pen', 'Penalti'], ['pp', 'En propia']], s.type)}</select>
-        <button type="button" class="icon-btn" data-remove="${i}" aria-label="Quitar gol">✕</button>
+        <button type="button" class="icon-btn" data-remove="${i}" aria-label="Quitar gol">${Icons.get('cerrar')}</button>
       </div>`).join('') +
       `<datalist id="playersDatalist">${App.db.jugadores.map(j => `<option value="${esc(j.apodo || j.nombre)}">`).join('')}</datalist>`;
 
@@ -205,7 +205,7 @@ const Matches = {
     const pending = Core.isPending(m);
     const side = (team, label) => `
       <button type="button" class="team-side link-btn column" ${team ? `data-sheet="equipos" data-id="${esc(team.id)}"` : ''}>
-        ${App.crest(team, 'escudo_url', 44)}<span>${esc(team?.nombre || label)}</span></button>`;
+        ${App.crest(team, 'escudo_url', 64)}<span>${esc(team?.nombre || label)}</span></button>`;
     const scorers = Core.parseScorers(m.goleadores).map(s => {
       const tags = [s.side === 'L' ? home?.abreviatura : s.side === 'V' ? away?.abreviatura : '', { pen: 'penalti', pp: 'en propia' }[s.type]].filter(Boolean).join(', ');
       const name = s.playerId && App.getById('jugadores', s.playerId)
@@ -221,13 +221,13 @@ const Matches = {
           ${stad ? `• <button type="button" class="link-btn" data-sheet="estadios" data-id="${esc(stad.id)}">${esc(stad.nombre)}</button>` : ''}</div>
         <div class="match-teams">${side(home, 'Local')}<div class="match-score big">${pending ? 'vs' : App.score(m)}</div>${side(away, 'Visitante')}</div>
         <div class="chips">
-          ${pending ? '<span class="badge-season">⏳ Pendiente</span>'
-            : `<span class="badge-season">${esc(Core.MODES[m.modo_vision] || Core.MODES.tv)} (${Core.pct(m)}%)</span>${App.ratingPill(m, 'Nota: ')}`}
+          ${pending ? `<span class="badge-season">${Icons.get('pendiente')} Pendiente</span>`
+            : `<span class="badge-season">${App.mode(m)} (${Core.pct(m)}%)</span>${App.ratingPill(m, 'Nota: ')}`}
         </div>
       </div>
-      ${scorers.length ? card('⚽ Goleadores', scorers.join('')) : ''}
-      ${m.arbitro ? card('🟨 Árbitro', `<div class="line">${esc(m.arbitro)}</div>`) : ''}
-      ${m.comentarios ? card('📝 Notas', `<div class="line pre">${esc(m.comentarios)}</div>`) : ''}
+      ${scorers.length ? card(`${Icons.get('balon')} Goleadores`, scorers.join('')) : ''}
+      ${m.arbitro ? card(`${Icons.get('tarjeta')} Árbitro`, `<div class="line">${esc(m.arbitro)}</div>`) : ''}
+      ${m.comentarios ? card(`${Icons.get('nota')} Notas`, `<div class="line pre">${esc(m.comentarios)}</div>`) : ''}
       <div class="btn-row">
         <button class="btn btn-primary grow" id="btnEditMatch">${pending ? 'Completar / editar' : 'Editar'}</button>
         <button class="btn btn-danger" id="btnDeleteMatch">Eliminar</button>

@@ -110,15 +110,15 @@ const Database = {
   renderRow(table, item) {
     let thumb = '', sub = [];
     if (table === 'equipos') {
-      thumb = App.crest(item, 'escudo_url', 30);
+      thumb = App.crest(item, 'escudo_url', 44);
       sub = [item.pais, item.tipo || 'Club', String(item.competiciones || '').replace(/\|/g, ', ')];
     } else if (table === 'jugadores') {
       sub = [`${item.posicion || ''} #${item.dorsal || '-'}`, App.getById('equipos', item.equipo_id)?.nombre || 'Sin equipo'];
     } else if (table === 'competiciones') {
-      thumb = App.crest(item, 'logo_url', 28);
+      thumb = App.crest(item, 'logo_url', 42);
       sub = [item.region, item.tipo];
     } else {
-      sub = [[item.ciudad, item.pais].filter(Boolean).join(', '), item.capacidad ? `${item.capacidad} esp.` : '', item.visitado === 'si' ? '✅ Visitado' : ''];
+      sub = [[item.ciudad, item.pais].filter(Boolean).join(', '), item.capacidad ? `${item.capacidad} esp.` : '', item.visitado === 'si' ? 'Visitado' : ''];
     }
     const open = table === 'competiciones' ? '' : `role="button" tabindex="0" data-sheet="${table}" data-id="${esc(item.id)}"`;
     return `
@@ -132,7 +132,7 @@ const Database = {
         </div>
         <div class="db-row-actions">
           <button class="btn btn-sm" data-edit-id="${esc(item.id)}">Editar</button>
-          <button class="btn btn-danger btn-sm" data-del-id="${esc(item.id)}" aria-label="Eliminar">✕</button>
+          <button class="btn btn-danger btn-sm" data-del-id="${esc(item.id)}" aria-label="Eliminar">${Icons.get('cerrar')}</button>
         </div>
       </div>`;
   },

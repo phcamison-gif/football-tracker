@@ -51,9 +51,9 @@ const Calendar = {
     body.innerHTML = `
       <div class="card">
         <div class="card-header">
-          <button class="icon-btn" data-move="-1" aria-label="Mes anterior">‹</button>
+          <button class="icon-btn" data-move="-1" aria-label="Mes anterior">${Icons.get('izquierda')}</button>
           <h3 class="card-title">${Core.MONTHS[m]} ${y} <button class="btn btn-sm" id="calToday">Hoy</button></h3>
-          <button class="icon-btn" data-move="1" aria-label="Mes siguiente">›</button>
+          <button class="icon-btn" data-move="1" aria-label="Mes siguiente">${Icons.get('derecha')}</button>
         </div>
         <div class="cal-grid">${cells}</div>
       </div>

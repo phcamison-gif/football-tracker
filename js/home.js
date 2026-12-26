@@ -46,7 +46,7 @@ const Home = {
         ${this.kpi('Nota media', avg === null ? '—' : avg.toFixed(1), 'sobre 10')}
       </div>
 
-      ${pending.length ? `<div class="card"><h3 class="card-title spaced">⏳ Pendientes (${pending.length})</h3>${pending.map(m => App.renderMatchCard(m)).join('')}</div>` : ''}
+      ${pending.length ? `<div class="card"><h3 class="card-title spaced">${Icons.get('pendiente')} Pendientes (${pending.length})</h3>${pending.map(m => App.renderMatchCard(m)).join('')}</div>` : ''}
 
       <div class="card">
         <div class="card-header">

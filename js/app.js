@@ -159,9 +159,14 @@ const App = {
     return '#0066d6';
   },
 
-  crest(item, key = 'escudo_url', size = 24) {
+  crest(item, key = 'escudo_url', size = 36) {
     const url = Core.safeUrl(item?.[key]);
     return url ? `<img src="${esc(url)}" class="team-crest" style="width:${size}px;height:${size}px" alt="" loading="lazy">` : '';
+  },
+
+  mode(m) {
+    const key = Core.MODES[m.modo_vision] ? m.modo_vision : 'tv';
+    return `${Icons.get(key)} ${Core.MODES[key]}`;
   },
 
   ratingPill(m, extra = '') {
@@ -190,8 +195,8 @@ const App = {
         </div>
         <div class="match-footer">
           ${Core.isPending(m)
-            ? '<span>⏳ Pendiente</span>'
-            : `<span>${esc(Core.MODES[m.modo_vision] || Core.MODES.tv)} • ${Core.pct(m)}%</span>${this.ratingPill(m)}`}
+            ? `<span>${Icons.get('pendiente')} Pendiente</span>`
+            : `<span>${this.mode(m)} • ${Core.pct(m)}%</span>${this.ratingPill(m)}`}
         </div>
       </div>`;
   },

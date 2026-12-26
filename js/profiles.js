@@ -27,7 +27,7 @@ const Profiles = {
     if (table === 'equipos') {
       matches = all.filter(m => m.local_id === id || m.visitante_id === id);
       const r = Core.record(matches, id);
-      head = `${App.crest(item, 'escudo_url', 64)}<div>${esc([item.ciudad, item.pais].filter(Boolean).join(', '))}</div>`;
+      head = `${App.crest(item, 'escudo_url', 88)}<div>${esc([item.ciudad, item.pais].filter(Boolean).join(', '))}</div>`;
       const squad = App.db.jugadores.filter(j => j.equipo_id === id);
       extra = `<div class="balance"><div><b>${r.w}</b>V</div><div><b>${r.d}</b>E</div><div><b>${r.l}</b>D</div><div><b>${r.gf}-${r.gc}</b>Goles</div></div>
         ${squad.length ? `<div class="chips">${squad.map(j => `<button class="btn btn-sm" data-sheet="jugadores" data-id="${esc(j.id)}">${esc(j.apodo || j.nombre)}</button>`).join('')}</div>` : ''}`;
@@ -43,10 +43,10 @@ const Profiles = {
       matches = all.filter(m => m.estadio_id === id);
       const inPerson = matches.filter(m => m.modo_vision === 'estadio' && !Core.isPending(m)).length;
       head = `<div>${esc([item.ciudad, item.pais].filter(Boolean).join(', '))}</div><div>${item.capacidad ? esc(item.capacidad) + ' espectadores' : ''}</div>`;
-      extra = `<div class="chips"><span class="badge-season">${item.visitado === 'si' ? '✅ Visitado' : 'Sin visitar'}</span><span class="badge-season">${inPerson} partidos en persona</span></div>`;
+      extra = `<div class="chips"><span class="badge-season">${item.visitado === 'si' ? `${Icons.get('check')} Visitado` : 'Sin visitar'}</span><span class="badge-season">${inPerson} partidos en persona</span></div>`;
     } else return;
 
-    this.show(item.nombre, `<div class="detail-head">${head}<div class="chips"><span class="badge-season">${matches.length} partidos • ★ ${avg(matches)}</span></div></div>${extra}${this.matchList(matches)}`);
+    this.show(item.nombre, `<div class="detail-head">${head}<div class="chips"><span class="badge-season">${matches.length} partidos • ${Icons.get('estrella')} ${avg(matches)}</span></div></div>${extra}${this.matchList(matches)}`);
   },
 
   map() {

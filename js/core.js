@@ -12,7 +12,7 @@ const Core = {
     partidos: ['id','temporada','fecha','hora','competicion_id','ronda','estadio_id','local_id','visitante_id','goles_local','goles_visitante','modo_vision','porcentaje_visto','nota','comentarios','goleadores','arbitro','updated_at']
   },
   MODES: {
-    estadio: '🏟️ Estadio', tv: '📺 TV', multi: '🔀 Multi', diferido: '⏪ Diferido', resumen: '🎞️ Resumen'
+    estadio: 'Estadio', tv: 'TV', multi: 'Multi', diferido: 'Diferido', resumen: 'Resumen'
   },
   MONTHS: ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],
 
@@ -30,6 +30,13 @@ const Core = {
 
   normalize(s) {
     return String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  },
+
+  /* Clave para reconocer el mismo nombre escrito de formas distintas */
+  nameKey(s) {
+    const words = this.normalize(s).split(/[^a-z0-9]+/).filter(Boolean);
+    const useful = words.filter(w => !['fc', 'cf', 'cd', 'ud', 'uefa', 'estadio', 'stadium'].includes(w));
+    return (useful.length ? useful : words).join('');
   },
 
   num(v, fallback = 0) {
