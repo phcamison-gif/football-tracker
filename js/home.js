@@ -1,100 +1,85 @@
 /* =========================================================
-   home.js — Resumen principal y últimos partidos
+   home.js — Resumen, pendientes, buscador y filtros
    ========================================================= */
 const Home = {
-  render(container) {
-    const matches = App.getFilteredMatches()
-      .sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora));
+  PAGE: 20,
+  limit: 20,
+  filters: { q: '', team: '', comp: '', mode: '', min: '' },
 
-    const total = matches.length;
-    const totalGoals = matches.reduce((s, m) => s + Number(m.goles_local || 0) + Number(m.goles_visitante || 0), 0);
-    const avgGoals = total ? (totalGoals / total).toFixed(2) : '0.00';
-    const avgRating = total
-      ? (matches.reduce((s, m) => s + Number(m.nota || 0), 0) / total).toFixed(1)
-      : '—';
-
-    // Club más visto
-    const teamCounts = {};
-    matches.forEach(m => {
-      if (m.local_id) teamCounts[m.local_id] = (teamCounts[m.local_id] || 0) + 1;
-      if (m.visitante_id) teamCounts[m.visitante_id] = (teamCounts[m.visitante_id] || 0) + 1;
+  apply(matches) {
+    const f = this.filters;
+    const q = Core.normalize(f.q);
+    return matches.filter(m => {
+      if (f.team && m.local_id !== f.team && m.visitante_id !== f.team) return false;
+      if (f.comp && m.competicion_id !== f.comp) return false;
+      if (f.mode && (Core.isPending(m) || m.modo_vision !== f.mode)) return false;
+      if (f.min && (String(m.nota ?? '') === '' || Core.num(m.nota) < Number(f.min))) return false;
+      if (!q) return true;
+      const names = [['equipos', m.local_id], ['equipos', m.visitante_id], ['competiciones', m.competicion_id], ['estadios', m.estadio_id]]
+        .map(([t, id]) => App.getById(t, id)?.nombre || '');
+      return Core.normalize([...names, m.ronda, m.arbitro, m.comentarios].join(' ')).includes(q);
     });
-    const topTeamEntry = Object.entries(teamCounts).sort((a, b) => b[1] - a[1])[0];
-    const topTeam = topTeamEntry ? App.getById('equipos', topTeamEntry[0]) : null;
+  },
 
-    const latest3 = matches.slice(0, 3);
+  kpi(label, value, sub, cls = '') {
+    return `<div class="kpi-card"><div class="kpi-label">${label}</div><div class="kpi-value ${cls}">${value}</div><div class="kpi-sub">${sub}</div></div>`;
+  },
+
+  render(container) {
+    const all = App.sortByDate(App.getFilteredMatches());
+    const played = all.filter(m => !Core.isPending(m));
+    const pending = App.sortByDate(all.filter(m => Core.isPending(m)), 1);
+    const total = played.length;
+    const goals = played.reduce((s, m) => s + Core.goals(m), 0);
+    const avg = Core.average(played);
+    const counts = Core.groupAverage(played, m => [m.local_id, m.visitante_id]);
+    const top = counts[0] ? App.getById('equipos', counts[0].key) : null;
+    const opts = (table, sel, label) => `<option value="">${label}</option>` +
+      App.options(App.db[table].map(x => [x.id, x.nombre]), sel);
+    const f = this.filters;
 
     container.innerHTML = `
       <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">Partidos vistos</div>
-          <div class="kpi-value">${total}</div>
-          <div class="kpi-sub">${matches.filter(m => m.modo_vision === 'estadio').length} en estadio</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Club más visto</div>
-          <div class="kpi-value" style="font-size:1.1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-            ${topTeam ? topTeam.nombre : '—'}
-          </div>
-          <div class="kpi-sub">${topTeamEntry ? `${topTeamEntry[1]} partidos` : 'Sin datos'}</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Goles totales</div>
-          <div class="kpi-value">${totalGoals}</div>
-          <div class="kpi-sub">${avgGoals} / partido</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Nota media</div>
-          <div class="kpi-value">${avgRating}</div>
-          <div class="kpi-sub">sobre 10.0</div>
-        </div>
+        ${this.kpi('Partidos vistos', total, `${played.filter(m => m.modo_vision === 'estadio').length} en estadio`)}
+        ${this.kpi('Club más visto', esc(top?.nombre || '—'), top ? `${counts[0].count} partidos` : 'Sin datos', 'small')}
+        ${this.kpi('Goles totales', goals, `${total ? (goals / total).toFixed(2) : '0.00'} / partido`)}
+        ${this.kpi('Nota media', avg === null ? '—' : avg.toFixed(1), 'sobre 10')}
       </div>
+
+      ${pending.length ? `<div class="card"><h3 class="card-title spaced">⏳ Pendientes (${pending.length})</h3>${pending.map(m => App.renderMatchCard(m)).join('')}</div>` : ''}
 
       <div class="card">
         <div class="card-header">
-          <h3 class="card-title">Últimos partidos registrados</h3>
+          <h3 class="card-title">Partidos</h3>
           <button class="btn btn-primary btn-sm" id="homeAddBtn">+ Añadir</button>
         </div>
-        <div id="homeLatestList">
-          ${latest3.length
-            ? latest3.map(m => App.renderMatchCard(m)).join('')
-            : '<div class="empty-state">Todavía no has registrado partidos en esta temporada. Pulsa el botón <strong>+</strong> para añadir el primero.</div>'
-          }
-        </div>
-      </div>
+        <input type="search" id="homeSearch" class="glass-input" placeholder="Buscar equipo, estadio, nota..." aria-label="Buscar" value="${esc(f.q)}">
+        <details class="filters" ${f.team || f.comp || f.mode || f.min ? 'open' : ''}>
+          <summary>Filtros</summary>
+          <div class="form-row">
+            <select class="glass-select" data-filter="team" aria-label="Equipo">${opts('equipos', f.team, 'Todos los equipos')}</select>
+            <select class="glass-select" data-filter="comp" aria-label="Competición">${opts('competiciones', f.comp, 'Todas las competiciones')}</select>
+            <select class="glass-select" data-filter="mode" aria-label="Modo"><option value="">Cualquier modo</option>${App.options(Object.entries(Core.MODES), f.mode)}</select>
+            <select class="glass-select" data-filter="min" aria-label="Nota mínima"><option value="">Cualquier nota</option>${App.options([5, 6, 7, 8, 9].map(n => [n, `Nota ≥ ${n}`]), f.min)}</select>
+          </div>
+        </details>
+        <div id="homeList"></div>
+      </div>`;
 
-      ${matches.length > 3 ? `
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">Todos los partidos (${matches.length})</h3>
-        </div>
-        <input type="text" id="homeSearchInput" class="glass-input" placeholder="Buscar equipo, competición o estadio..." style="margin-bottom:10px;" />
-        <div id="homeAllList">
-          ${matches.map(m => App.renderMatchCard(m)).join('')}
-        </div>
-      </div>` : ''}
-    `;
+    const list = () => {
+      const filtering = Object.values(f).some(Boolean);
+      const found = this.apply(filtering ? all : played);
+      document.getElementById('homeList').innerHTML = found.length
+        ? found.slice(0, this.limit).map(m => App.renderMatchCard(m)).join('') +
+          (found.length > this.limit ? `<button class="btn btn-block" id="homeMore">Mostrar más (${found.length - this.limit})</button>` : '')
+        : `<div class="empty-state">${filtering ? 'Sin resultados' : 'Todavía no hay partidos en esta temporada. Pulsa <strong>+</strong> para añadir el primero.'}</div>`;
+      document.getElementById('homeMore')?.addEventListener('click', () => { this.limit += this.PAGE; list(); });
+    };
+    list();
 
-    document.getElementById('homeAddBtn')?.addEventListener('click', () => Matches.openForm());
-
-    const searchInput = document.getElementById('homeSearchInput');
-    if (searchInput) {
-      searchInput.addEventListener('input', e => {
-        const q = e.target.value.toLowerCase();
-        const filtered = matches.filter(m => {
-          const home = App.getById('equipos', m.local_id)?.nombre || '';
-          const away = App.getById('equipos', m.visitante_id)?.nombre || '';
-          const comp = App.getById('competiciones', m.competicion_id)?.nombre || '';
-          const stad = App.getById('estadios', m.estadio_id)?.nombre || '';
-          return `${home} ${away} ${comp} ${stad} ${m.ronda}`.toLowerCase().includes(q);
-        });
-        document.getElementById('homeAllList').innerHTML = filtered.length
-          ? filtered.map(m => App.renderMatchCard(m)).join('')
-          : '<div class="empty-state">Sin resultados</div>';
-        App.bindMatchCardClicks(document.getElementById('homeAllList'));
-      });
-    }
-
-    App.bindMatchCardClicks(container);
+    document.getElementById('homeAddBtn').addEventListener('click', () => Matches.openForm());
+    const update = (key, value) => { f[key] = value; this.limit = this.PAGE; list(); };
+    document.getElementById('homeSearch').addEventListener('input', e => update('q', e.target.value));
+    container.querySelectorAll('[data-filter]').forEach(el => el.addEventListener('change', () => update(el.dataset.filter, el.value)));
   }
 };

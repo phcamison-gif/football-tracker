@@ -3,255 +3,196 @@
    ========================================================= */
 const Matches = {
   tempScorers: [],
+  editing: null,
 
-  openForm(existingId = null) {
+  SELECTS: {
+    competicion_id: 'competiciones', estadio_id: 'estadios', local_id: 'equipos', visitante_id: 'equipos'
+  },
+
+  fill(name, selected) {
+    const table = this.SELECTS[name];
+    const empty = name === 'estadio_id' ? '— Sin especificar —' : '— Elige —';
+    const list = [...App.db[table]].sort((a, b) => a.nombre.localeCompare(b.nombre));
+    const sel = document.querySelector(`#matchForm [name="${name}"]`);
+    sel.innerHTML = `<option value="">${empty}</option>` + App.options(list.map(x => [x.id, x.nombre]), selected);
+  },
+
+  /* Estadio habitual del local: el de su ficha o el último usado */
+  homeStadium(teamId) {
+    const team = App.getById('equipos', teamId);
+    if (team?.estadio_id) return team.estadio_id;
+    return App.sortByDate(App.db.partidos).find(m => m.local_id === teamId && m.estadio_id)?.estadio_id || '';
+  },
+
+  openForm(existingId = null, preset = {}) {
     const match = existingId ? App.getById('partidos', existingId) : null;
+    this.editing = match;
+    const last = App.settings.last || {};
+    const v = {
+      fecha: Core.localISO(), hora: '21:00', competicion_id: last.competicion_id, modo_vision: last.modo_vision || 'tv',
+      porcentaje_visto: 100, nota: 7, goles_local: 0, goles_visitante: 0, ...preset, ...(match || {})
+    };
+    const pending = match ? Core.isPending(match) : !!preset.pending;
+    this.tempScorers = Core.parseScorers(v.goleadores);
+    const nota = Core.num(v.nota, 7);
+
     document.getElementById('matchModalTitle').textContent = match ? 'Editar Partido' : 'Nuevo Partido';
+    const input = (name, label, type, extra = '') => `
+      <div class="form-group"><label for="f_${name}">${label}</label>
+        <input id="f_${name}" type="${type}" name="${name}" class="glass-input" value="${esc(v[name])}" ${extra}></div>`;
+    const picker = (name, label, table, extra = '') => `
+      <div class="form-group"><label for="f_${name}">${label}</label>
+        <div class="input-with-btn">
+          <select id="f_${name}" name="${name}" class="glass-select" ${extra}></select>
+          <button type="button" class="icon-btn" data-quick="${table}" data-for="${name}" aria-label="Crear: ${label}">+</button>
+        </div></div>`;
 
-    // Parsear goleadores guardados ("Mbappé (12')|Isco (60')")
-    this.tempScorers = [];
-    if (match && match.goleadores) {
-      match.goleadores.split('|').filter(Boolean).forEach(entry => {
-        const m = entry.match(/^(.*?)\s*\((\d+.*?)\)$/);
-        if (m) this.tempScorers.push({ name: m[1].trim(), min: m[2].trim() });
-        else this.tempScorers.push({ name: entry.trim(), min: '' });
-      });
-    }
-
-    const today = new Date().toISOString().split('T')[0];
-    const teamOpts = sel => App.db.equipos
-      .map(e => `<option value="${e.id}" ${e.id === sel ? 'selected' : ''}>${e.nombre}</option>`).join('');
-    const compOpts = sel => App.db.competiciones
-      .map(c => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${c.nombre}</option>`).join('');
-    const stadOpts = sel => App.db.estadios
-      .map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${s.nombre}</option>`).join('');
-
-    const nota = match ? Number(match.nota || 5) : 7.0;
-
-    const body = document.getElementById('matchModalBody');
-    body.innerHTML = `
+    document.getElementById('matchModalBody').innerHTML = `
       <form id="matchForm">
+        ${input('fecha', 'Fecha', 'date', 'required')}
         <div class="form-row">
-          <div class="form-group">
-            <label>Temporada</label>
-            <select name="temporada" class="glass-select">
-              <option value="2026/27" ${(match?.temporada || '2026/27') === '2026/27' ? 'selected' : ''}>2026/27</option>
-              <option value="2027/28" ${match?.temporada === '2027/28' ? 'selected' : ''}>2027/28</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Fecha</label>
-            <input type="date" name="fecha" class="glass-input" required value="${match?.fecha || today}" />
-          </div>
+          ${input('hora', 'Hora', 'time')}
+          ${input('ronda', 'Ronda / Jornada', 'text', 'placeholder="J19, Final..."')}
         </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label>Hora</label>
-            <input type="time" name="hora" class="glass-input" value="${match?.hora || '21:00'}" />
+        ${picker('competicion_id', 'Competición', 'competiciones', 'required')}
+        ${picker('local_id', 'Local', 'equipos', 'required')}
+        ${picker('visitante_id', 'Visitante', 'equipos', 'required')}
+        ${picker('estadio_id', 'Estadio', 'estadios')}
+        <label class="check"><input type="checkbox" name="pending" ${pending ? 'checked' : ''}> ⏳ Partido pendiente (sin jugar o sin ver)</label>
+        <div id="playedFields">
+          <div class="form-row">
+            ${input('goles_local', 'Goles local', 'number', 'min="0" step="1"')}
+            ${input('goles_visitante', 'Goles visitante', 'number', 'min="0" step="1"')}
           </div>
-          <div class="form-group">
-            <label>Ronda / Jornada</label>
-            <input type="text" name="ronda" class="glass-input" placeholder="J19, Fase de Liga, Final..." value="${match?.ronda || ''}" />
+          <div class="form-row">
+            <div class="form-group"><label for="f_modo">¿Dónde lo viste?</label>
+              <select id="f_modo" name="modo_vision" class="glass-select">${App.options(Object.entries(Core.MODES), v.modo_vision)}</select></div>
+            ${input('porcentaje_visto', '% visto', 'number', 'min="0" max="100"')}
           </div>
-        </div>
-
-        <div class="form-group">
-          <label>Competición</label>
-          <div class="input-with-btn">
-            <select name="competicion_id" class="glass-select" required>${compOpts(match?.competicion_id)}</select>
-            <button type="button" class="icon-btn" id="quickAddComp" title="Nueva competición">+</button>
+          <div class="form-group"><label>Goleadores</label>
+            <div id="scorersList"></div>
+            <div id="scorerWarnings" class="warning" role="status"></div>
+            <button type="button" class="btn btn-sm" id="btnAddScorer">+ Añadir gol</button>
           </div>
-        </div>
-
-        <div class="form-group">
-          <label>Estadio</label>
-          <div class="input-with-btn">
-            <select name="estadio_id" class="glass-select">${stadOpts(match?.estadio_id)}</select>
-            <button type="button" class="icon-btn" id="quickAddStad" title="Nuevo estadio">+</button>
-          </div>
-        </div>
-
-        <div class="form-row-3">
-          <div class="form-group">
-            <label>Local</label>
-            <div class="input-with-btn">
-              <select name="local_id" class="glass-select" required>${teamOpts(match?.local_id)}</select>
-              <button type="button" class="icon-btn" id="quickAddTeamL" title="Nuevo equipo">+</button>
-            </div>
-          </div>
-          <div style="text-align:center; padding-bottom:16px; font-weight:700; color:var(--text-muted);">VS</div>
-          <div class="form-group">
-            <label>Visitante</label>
-            <div class="input-with-btn">
-              <select name="visitante_id" class="glass-select" required>${teamOpts(match?.visitante_id)}</select>
-              <button type="button" class="icon-btn" id="quickAddTeamV" title="Nuevo equipo">+</button>
+          <div class="form-group"><label for="ratingSlider">Valoración (0 – 10)</label>
+            <div class="rating-slider-wrap">
+              <input type="range" min="0" max="10" step="0.1" name="nota" id="ratingSlider" class="rating-slider" value="${nota}">
+              <span id="ratingDisplay" class="rating-display" style="background:${App.getRatingColor(nota)}">${nota.toFixed(1)}</span>
             </div>
           </div>
         </div>
+        ${input('arbitro', 'Árbitro', 'text')}
+        <div class="form-group"><label for="f_com">Comentarios</label>
+          <textarea id="f_com" name="comentarios" rows="3" class="glass-input" placeholder="¿Con quién lo viste? ¿Qué te pareció?">${esc(v.comentarios)}</textarea></div>
+        <button type="submit" class="btn btn-primary btn-block">${match ? 'Guardar cambios' : 'Guardar partido'}</button>
+      </form>`;
 
-        <div class="form-row">
-          <div class="form-group">
-            <label>Goles Local</label>
-            <input type="number" min="0" name="goles_local" class="glass-input" required value="${match?.goles_local ?? 0}" />
-          </div>
-          <div class="form-group">
-            <label>Goles Visitante</label>
-            <input type="number" min="0" name="goles_visitante" class="glass-input" required value="${match?.goles_visitante ?? 0}" />
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label>¿Dónde lo viste?</label>
-            <select name="modo_vision" class="glass-select">
-              <option value="estadio" ${match?.modo_vision === 'estadio' ? 'selected' : ''}>🏟️ En el estadio</option>
-              <option value="tv" ${(match?.modo_vision || 'tv') === 'tv' ? 'selected' : ''}>📺 En TV</option>
-              <option value="multi" ${match?.modo_vision === 'multi' ? 'selected' : ''}>🔀 Multichampions / Multi</option>
-              <option value="diferido" ${match?.modo_vision === 'diferido' ? 'selected' : ''}>⏪ Diferido</option>
-              <option value="resumen" ${match?.modo_vision === 'resumen' ? 'selected' : ''}>🎞️ Resumen</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>% Visto</label>
-            <input type="number" min="0" max="100" name="porcentaje_visto" class="glass-input" value="${match?.porcentaje_visto ?? 100}" />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label>Goleadores</label>
-          <div id="scorersList"></div>
-          <button type="button" class="btn btn-sm" id="btnAddScorer">+ Añadir goleador</button>
-        </div>
-
-        <div class="form-group">
-          <label>Valoración personal (0.0 – 10.0)</label>
-          <div class="rating-slider-wrap">
-            <input type="range" min="0" max="10" step="0.1" name="nota" id="ratingSlider" class="rating-slider" value="${nota}" />
-            <span id="ratingDisplay" class="rating-display" style="background:${App.getRatingColor(nota)}">${nota.toFixed(1)}</span>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label>Comentarios / Notas</label>
-          <textarea name="comentarios" rows="2" class="glass-input" placeholder="¿Con quién lo viste? ¿Qué te pareció?">${match?.comentarios || ''}</textarea>
-        </div>
-
-        <div style="display:flex; gap:10px; margin-top:14px;">
-          <button type="submit" class="btn btn-primary btn-block">${match ? 'Guardar cambios' : 'Guardar partido'}</button>
-        </div>
-      </form>
-    `;
-
+    const form = document.getElementById('matchForm');
+    Object.keys(this.SELECTS).forEach(name => this.fill(name, v[name]));
     this.renderScorersEditor();
 
-    const slider = document.getElementById('ratingSlider');
-    const display = document.getElementById('ratingDisplay');
-    slider.addEventListener('input', () => {
-      const val = Number(slider.value);
-      display.textContent = val.toFixed(1);
-      display.style.background = App.getRatingColor(val);
-    });
+    const togglePending = () => { document.getElementById('playedFields').hidden = form.pending.checked; };
+    form.pending.addEventListener('change', togglePending);
+    togglePending();
 
+    form.local_id.addEventListener('change', () => {
+      const stadium = this.homeStadium(form.local_id.value);
+      if (stadium) form.estadio_id.value = stadium;
+    });
+    ['goles_local', 'goles_visitante'].forEach(n => form[n].addEventListener('input', () => this.checkScorers()));
+
+    const slider = document.getElementById('ratingSlider');
+    slider.addEventListener('input', () => {
+      const display = document.getElementById('ratingDisplay');
+      display.textContent = Number(slider.value).toFixed(1);
+      display.style.background = App.getRatingColor(Number(slider.value));
+    });
     document.getElementById('btnAddScorer').addEventListener('click', () => {
-      this.tempScorers.push({ name: '', min: '' });
+      this.tempScorers.push({ name: '', min: '', side: '', type: '', playerId: '' });
       this.renderScorersEditor();
     });
-
-    document.getElementById('quickAddComp').addEventListener('click', () => Database.openForm('competiciones'));
-    document.getElementById('quickAddStad').addEventListener('click', () => Database.openForm('estadios'));
-    document.getElementById('quickAddTeamL').addEventListener('click', () => Database.openForm('equipos'));
-    document.getElementById('quickAddTeamV').addEventListener('click', () => Database.openForm('equipos'));
-
-    document.getElementById('matchForm').addEventListener('submit', e => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const scorersStr = this.tempScorers
-        .filter(s => s.name.trim())
-        .map(s => s.min.trim() ? `${s.name.trim()} (${s.min.trim()})` : s.name.trim())
-        .join('|');
-
-      const record = {
-        id: match ? match.id : App.generateId('par', App.db.partidos),
-        temporada: fd.get('temporada'),
-        fecha: fd.get('fecha'),
-        hora: fd.get('hora'),
-        competicion_id: fd.get('competicion_id'),
-        ronda: fd.get('ronda').trim(),
-        estadio_id: fd.get('estadio_id'),
-        local_id: fd.get('local_id'),
-        visitante_id: fd.get('visitante_id'),
-        goles_local: fd.get('goles_local'),
-        goles_visitante: fd.get('goles_visitante'),
-        modo_vision: fd.get('modo_vision'),
-        porcentaje_visto: fd.get('porcentaje_visto'),
-        nota: Number(fd.get('nota')).toFixed(1),
-        comentarios: fd.get('comentarios').trim(),
-        goleadores: scorersStr,
-        arbitro: match?.arbitro || ''
-      };
-
-      if (match) {
-        const idx = App.db.partidos.findIndex(p => p.id === match.id);
-        if (idx >= 0) App.db.partidos[idx] = record;
-      } else {
-        App.db.partidos.push(record);
-      }
-
-      // Actualizar competiciones jugadas por ambos clubes automáticamente
-      const compName = App.getById('competiciones', record.competicion_id)?.nombre;
-      if (compName) {
-        [record.local_id, record.visitante_id].forEach(tid => {
-          const team = App.getById('equipos', tid);
-          if (team) {
-            const list = (team.competiciones || '').split('|').filter(Boolean);
-            if (!list.includes(compName)) {
-              list.push(compName);
-              team.competiciones = list.join('|');
-              Sync.pushRecord('equipos', 'upsert', team);
-            }
-          }
-        });
-      }
-
-      Sync.saveLocal(App.db);
-      Sync.pushRecord('partidos', 'upsert', record);
-      App.closeModal('matchModal');
-      App.toast(match ? 'Partido actualizado' : 'Partido guardado');
-      App.renderCurrentTab();
-    });
-
+    // Alta rápida: el nuevo registro queda seleccionado
+    form.querySelectorAll('[data-quick]').forEach(btn => btn.addEventListener('click', () => {
+      Database.openForm(btn.dataset.quick, null, record => {
+        Object.entries(this.SELECTS).filter(([, t]) => t === btn.dataset.quick).forEach(([name]) =>
+          this.fill(name, name === btn.dataset.for ? record.id : form[name].value));
+      });
+    }));
+    form.addEventListener('submit', e => { e.preventDefault(); this.save(form); });
     App.openModal('matchModal');
+  },
+
+  save(form) {
+    const fd = new FormData(form);
+    const get = n => String(fd.get(n) ?? '').trim();
+    const pending = form.pending.checked;
+    if (get('local_id') === get('visitante_id')) return App.toast('El local y el visitante no pueden ser el mismo equipo');
+    if (!pending && (get('goles_local') === '' || get('goles_visitante') === '')) return App.toast('Indica el marcador o márcalo como pendiente');
+
+    this.tempScorers.forEach(s => { s.playerId = Core.findPlayer(App.db.jugadores, s.name)?.id || ''; });
+    const match = this.editing;
+    const record = {
+      ...(match || {}),
+      id: match?.id || Core.uid('par'),
+      temporada: Core.seasonOf(get('fecha')),
+      goles_local: pending ? '' : get('goles_local'),
+      goles_visitante: pending ? '' : get('goles_visitante'),
+      modo_vision: get('modo_vision'),
+      porcentaje_visto: pending ? '' : String(Core.pct({ porcentaje_visto: get('porcentaje_visto') })),
+      nota: pending ? '' : Core.num(get('nota')).toFixed(1),
+      goleadores: pending ? '' : Core.formatScorers(this.tempScorers)
+    };
+    ['fecha','hora','competicion_id','ronda','estadio_id','local_id','visitante_id','arbitro','comentarios']
+      .forEach(k => { record[k] = get(k); });
+    App.upsert('partidos', record);
+
+    // Efectos sobre la base de datos
+    const comp = App.getById('competiciones', record.competicion_id)?.nombre;
+    [record.local_id, record.visitante_id].forEach(id => {
+      const team = App.getById('equipos', id);
+      const list = String(team?.competiciones || '').split('|').filter(Boolean);
+      if (team && comp && !list.includes(comp)) App.upsert('equipos', { ...team, competiciones: [...list, comp].join('|') });
+    });
+    const stadium = App.getById('estadios', record.estadio_id);
+    if (!pending && record.modo_vision === 'estadio' && stadium && stadium.visitado !== 'si') {
+      App.upsert('estadios', { ...stadium, visitado: 'si' });
+    }
+
+    App.settings.last = { competicion_id: record.competicion_id, modo_vision: record.modo_vision };
+    Sync.saveSettings(App.settings);
+    App.closeModal('matchModal');
+    App.toast(match ? 'Partido actualizado' : 'Partido guardado');
+    App.refresh();
   },
 
   renderScorersEditor() {
     const wrap = document.getElementById('scorersList');
     if (!wrap) return;
     wrap.innerHTML = this.tempScorers.map((s, i) => `
-      <div class="scorer-row">
-        <input type="text" class="glass-input" placeholder="Nombre del jugador" value="${s.name}" data-idx="${i}" data-field="name" list="playersDatalist" />
-        <input type="text" class="glass-input" placeholder="Min (45')" value="${s.min}" data-idx="${i}" data-field="min" />
-        <span style="font-size:0.75rem; color:var(--text-muted);">⚽ Gol</span>
-        <button type="button" class="icon-btn" data-remove="${i}" title="Quitar">✕</button>
-      </div>
-    `).join('') + `
-      <datalist id="playersDatalist">
-        ${App.db.jugadores.map(j => `<option value="${j.apodo || j.nombre}">`).join('')}
-      </datalist>
-    `;
+      <div class="scorer-row" data-idx="${i}">
+        <input class="glass-input scorer-name" placeholder="Jugador" aria-label="Jugador" value="${esc(s.name)}" data-field="name" list="playersDatalist">
+        <input class="glass-input" placeholder="Min" aria-label="Minuto" value="${esc(s.min)}" data-field="min">
+        <select class="glass-select" aria-label="Equipo" data-field="side">${App.options([['', 'Equipo'], ['L', 'Local'], ['V', 'Visit.']], s.side)}</select>
+        <select class="glass-select" aria-label="Tipo de gol" data-field="type">${App.options([['', 'Gol'], ['pen', 'Penalti'], ['pp', 'En propia']], s.type)}</select>
+        <button type="button" class="icon-btn" data-remove="${i}" aria-label="Quitar gol">✕</button>
+      </div>`).join('') +
+      `<datalist id="playersDatalist">${App.db.jugadores.map(j => `<option value="${esc(j.apodo || j.nombre)}">`).join('')}</datalist>`;
 
-    wrap.querySelectorAll('input').forEach(inp => {
-      inp.addEventListener('input', e => {
-        const idx = Number(e.target.dataset.idx);
-        this.tempScorers[idx][e.target.dataset.field] = e.target.value;
-      });
-    });
-    wrap.querySelectorAll('button[data-remove]').forEach(btn => {
-      btn.addEventListener('click', e => {
-        this.tempScorers.splice(Number(e.currentTarget.dataset.remove), 1);
-        this.renderScorersEditor();
-      });
-    });
+    wrap.querySelectorAll('[data-field]').forEach(el => el.addEventListener('input', () => {
+      this.tempScorers[el.closest('[data-idx]').dataset.idx][el.dataset.field] = el.value;
+      this.checkScorers();
+    }));
+    wrap.querySelectorAll('[data-remove]').forEach(btn => btn.addEventListener('click', () => {
+      this.tempScorers.splice(Number(btn.dataset.remove), 1);
+      this.renderScorersEditor();
+    }));
+    this.checkScorers();
+  },
+
+  checkScorers() {
+    const form = document.getElementById('matchForm');
+    document.getElementById('scorerWarnings').textContent =
+      Core.scorerWarnings(this.tempScorers, Core.num(form.goles_local.value), Core.num(form.goles_visitante.value)).join(' ');
   },
 
   openDetail(matchId) {
@@ -261,65 +202,45 @@ const Matches = {
     const away = App.getById('equipos', m.visitante_id);
     const comp = App.getById('competiciones', m.competicion_id);
     const stad = App.getById('estadios', m.estadio_id);
-
-    const scorers = (m.goleadores || '').split('|').filter(Boolean);
-    const ratingColor = App.getRatingColor(Number(m.nota || 0));
+    const pending = Core.isPending(m);
+    const side = (team, label) => `
+      <button type="button" class="team-side link-btn column" ${team ? `data-sheet="equipos" data-id="${esc(team.id)}"` : ''}>
+        ${App.crest(team, 'escudo_url', 44)}<span>${esc(team?.nombre || label)}</span></button>`;
+    const scorers = Core.parseScorers(m.goleadores).map(s => {
+      const tags = [s.side === 'L' ? home?.abreviatura : s.side === 'V' ? away?.abreviatura : '', { pen: 'penalti', pp: 'en propia' }[s.type]].filter(Boolean).join(', ');
+      const name = s.playerId && App.getById('jugadores', s.playerId)
+        ? `<button type="button" class="link-btn" data-sheet="jugadores" data-id="${esc(s.playerId)}">${esc(s.name)}</button>` : esc(s.name);
+      return `<div class="line">• ${name}${s.min ? ' ' + esc(s.min) : ''}${tags ? ` <small>(${esc(tags)})</small>` : ''}</div>`;
+    });
+    const card = (title, html) => `<div class="card"><div class="card-title spaced">${title}</div>${html}</div>`;
 
     document.getElementById('detailModalTitle').textContent = `${comp?.nombre || 'Partido'} ${m.ronda ? '• ' + m.ronda : ''}`;
     document.getElementById('detailModalBody').innerHTML = `
-      <div style="text-align:center; padding:8px 0 14px;">
-        <div style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:10px;">
-          ${m.fecha} ${m.hora ? '• ' + m.hora : ''} ${stad ? '• ' + stad.nombre : ''}
-        </div>
-        <div class="match-teams" style="margin-bottom:12px;">
-          <div class="team-side" style="flex-direction:column; gap:6px;">
-            ${home?.escudo_url ? `<img src="${home.escudo_url}" class="team-crest" style="width:44px;height:44px;" alt="">` : ''}
-            <span>${home?.nombre || 'Local'}</span>
-          </div>
-          <div class="match-score" style="font-size:1.7rem; padding:8px 16px;">${m.goles_local} - ${m.goles_visitante}</div>
-          <div class="team-side away" style="flex-direction:column; gap:6px;">
-            ${away?.escudo_url ? `<img src="${away.escudo_url}" class="team-crest" style="width:44px;height:44px;" alt="">` : ''}
-            <span>${away?.nombre || 'Visitante'}</span>
-          </div>
-        </div>
-        <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
-          <span class="badge-season">${m.modo_vision.toUpperCase()} (${m.porcentaje_visto || 100}%)</span>
-          <span class="rating-pill" style="background:${ratingColor}; font-size:0.85rem; padding:4px 12px;">Nota: ${m.nota}</span>
+      <div class="detail-head">
+        <div class="detail-date">${esc(Core.formatDate(m.fecha, true))} ${m.hora ? '• ' + esc(m.hora) : ''}
+          ${stad ? `• <button type="button" class="link-btn" data-sheet="estadios" data-id="${esc(stad.id)}">${esc(stad.nombre)}</button>` : ''}</div>
+        <div class="match-teams">${side(home, 'Local')}<div class="match-score big">${pending ? 'vs' : App.score(m)}</div>${side(away, 'Visitante')}</div>
+        <div class="chips">
+          ${pending ? '<span class="badge-season">⏳ Pendiente</span>'
+            : `<span class="badge-season">${esc(Core.MODES[m.modo_vision] || Core.MODES.tv)} (${Core.pct(m)}%)</span>${App.ratingPill(m, 'Nota: ')}`}
         </div>
       </div>
-
-      ${scorers.length ? `
-      <div class="card" style="margin-bottom:12px;">
-        <div class="card-title" style="margin-bottom:8px;">⚽ Goleadores</div>
-        ${scorers.map(g => `<div style="font-size:0.88rem; padding:3px 0;">• ${g}</div>`).join('')}
-      </div>` : ''}
-
-      ${m.comentarios ? `
-      <div class="card" style="margin-bottom:12px;">
-        <div class="card-title" style="margin-bottom:6px;">📝 Notas</div>
-        <div style="font-size:0.88rem; color:var(--text-secondary);">${m.comentarios}</div>
-      </div>` : ''}
-
-      <div style="display:flex; gap:10px; margin-top:12px;">
-        <button class="btn btn-primary" style="flex:1;" id="btnEditMatch">Editar</button>
+      ${scorers.length ? card('⚽ Goleadores', scorers.join('')) : ''}
+      ${m.arbitro ? card('🟨 Árbitro', `<div class="line">${esc(m.arbitro)}</div>`) : ''}
+      ${m.comentarios ? card('📝 Notas', `<div class="line pre">${esc(m.comentarios)}</div>`) : ''}
+      <div class="btn-row">
+        <button class="btn btn-primary grow" id="btnEditMatch">${pending ? 'Completar / editar' : 'Editar'}</button>
         <button class="btn btn-danger" id="btnDeleteMatch">Eliminar</button>
-      </div>
-    `;
+      </div>`;
 
     document.getElementById('btnEditMatch').addEventListener('click', () => {
       App.closeModal('detailModal');
       this.openForm(m.id);
     });
     document.getElementById('btnDeleteMatch').addEventListener('click', () => {
-      if (!confirm('¿Seguro que quieres eliminar este partido?')) return;
-      App.db.partidos = App.db.partidos.filter(p => p.id !== m.id);
-      Sync.saveLocal(App.db);
-      Sync.pushRecord('partidos', 'delete', m.id);
       App.closeModal('detailModal');
-      App.toast('Partido eliminado');
-      App.renderCurrentTab();
+      App.remove('partidos', m.id, 'Partido eliminado');
     });
-
     App.openModal('detailModal');
   }
 };
